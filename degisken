@@ -1,0 +1,76 @@
+uint32_t akim_adc = 0,         // Akım ADC değeri
+         voltaj_adc = 0,       // Voltaj ADC değeri
+         hiz_adc = 0,          // Hız ADC değeri
+         sicaklik_adc = 0;     // Sıcaklık ADC değeri
+
+double akimDegeri = 0,         // Akım gerçek değeri (amper cinsinden)
+       voltajDegeri = 0,       // Voltaj gerçek değeri (volt cinsinden)
+       sicaklikDegeri = 0,     // Sıcaklık gerçek değeri (derece cinsinden)
+       donusSayaci = 0;        // Dönüş sayacı (adım sayısı)
+
+bool calismaDurumu = false,    // Motorun çalışıp çalışmadığı durumu (true: çalışıyor)
+     guc_izin = false;         // Güç izni durumu (true: izin var)
+
+bool A_durumu = false,         // Hall sensörü A durumu
+     B_durumu = false,         // Hall sensörü B durumu
+     C_durumu = false,         // Hall sensörü C durumu
+     yon_ileri_mi = true;      // Motor yönü (true: ileri, false: geri)
+
+uint32_t adim = 1,             // Motorun mevcut adımı
+         onceki_adim = 1,      // Önceki adım numarası
+         onceki_adim_zamani = 1, // Önceki adım zamanı (ms veya us)
+         onceki_tick = 0,      // Önceki tick zamanı
+         adc_yazma_sayaci = 0, // ADC yazma sayacı
+         adc_okuma_sayaci = 0, // ADC okuma sayacı
+         devir_hizi = 0;       // Motor devir hızı (RPM)
+
+volatile uint32_t sistem_MikroSaniye = 0, // Sistem mikro saniye sayacı (volatile)
+                  sistem_MiliSaniye = 0;  // Sistem mili saniye sayacı (volatile)
+
+
+
+uint32_t pwm_degeri = 0,            // PWM sinyal değeri
+         pot_hiz_pwm_degeri = 0,   // Potansiyometreden gelen hızın PWM karşılığı
+         onceki_artirma_zamani = 0, // PWM değerini son artırma zamanı (ms)
+         onceki_gonderme_zamani = 0, // CAN veya diğer veri gönderme için son zaman
+         onceki_azaltma_zamani = 0,  // PWM değerini son azaltma zamanı (ms)
+         onceki_adim_zamani = 0,    // Son adım değişim zamanı (ms)
+         adim_degisim_suresi = 10;  // Adım değişim süresi (ms)
+
+
+uint8_t canVeriGonder[4];            // CAN veri gönderme dizisi
+uint32_t canGondermeKutusu;          // CAN veri gönderme kutusu (mailbox)
+CAN_TxHeaderTypeDef canGonderBasligi; // CAN veri gönderme başlığı
+CAN_FilterTypeDef canFiltreYapilandirma; // CAN filtreleme yapılandırması
+CAN_RxHeaderTypeDef canAlmaBasligi;      // CAN veri alma başlığı
+
+/* USER CODE END PD */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN PM */
+
+/* USER CODE END PM */
+
+/* Private variables ---------------------------------------------------------*/
+ADC_HandleTypeDef adcHandle1;   // ADC yapılandırma tanımı
+
+CAN_HandleTypeDef canHandle;    // CAN yapılandırma tanımı
+
+TIM_HandleTypeDef timPwmHandle1; // PWM için timer yapılandırması (htim1)
+TIM_HandleTypeDef timBaseHandle4; // Temel timer yapılandırması (htim4)
+
+long aralikDonustur(long deger, long giris_min, long giris_max, long cikis_min, long cikis_max)  
+{
+  // Girilen değeri verilen aralıklar arasında ölçeklendirir
+  return (deger - giris_min) * (cikis_max - cikis_min) / (giris_max - giris_min) + cikis_min;
+}
+///////////////////////////////////////////////////////////
+
+double termistordenSicaklikHesapla(uint32_t sicaklik_adc_degeri) { 
+  // Termistör ADC değerinden sıcaklık hesaplama fonksiyonu (Celsius derece cinsinden)
+  double sicaklik;
+  sicaklik = log(((40960000 / sicaklik_adc_degeri) - 10000));  // ADC değerini logaritma alarak hesapla
+  sicaklik = 1 / (0.001129148 + (0.000234125 + (0.0000000876741 * sicaklik * sicaklik)) * sicaklik);
+  sicaklik = sicaklik - 273.15;  // Kelvin'den Celsius'a dönüşüm
+  return sicaklik;  // Sıcaklığı derece cinsinden döndür
+}

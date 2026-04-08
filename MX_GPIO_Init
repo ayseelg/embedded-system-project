@@ -1,0 +1,61 @@
+static void GPIO_Baslat(void)
+{
+  GPIO_InitTypeDef GPIO_Ayarlar = {0};
+
+  /* GPIO Portlarının Saatlerini Aç */
+  __HAL_RCC_GPIOC_CLK_ENABLE();
+  __HAL_RCC_GPIOD_CLK_ENABLE();
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+
+  /* GPIO çıkış pinlerinin başlangıç durumunu sıfırla (LOW) */
+  HAL_GPIO_WritePin(TEST_LED_GPIO_Port, TEST_LED_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(A_L_IN_GPIO_Port, A_L_IN_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, B_L_IN_Pin | C_L_IN_Pin | ROLAY_AÇ_KAPA_Pin | SD_MSFT_Pin, GPIO_PIN_RESET);
+
+  /* TEST_LED_Pin çıkış pini ayarla */
+  GPIO_Ayarlar.Pin = TEST_LED_Pin;
+  GPIO_Ayarlar.Mode = GPIO_MODE_OUTPUT_PP;       // Push-Pull çıkış modu
+  GPIO_Ayarlar.Pull = GPIO_NOPULL;                // Pull-up veya pull-down yok
+  GPIO_Ayarlar.Speed = GPIO_SPEED_FREQ_LOW;       // Düşük hız
+  HAL_GPIO_Init(TEST_LED_GPIO_Port, &GPIO_Ayarlar);
+
+  /* BREAK_L_Pin ve FRW_RW_L_Pin giriş pinlerini ayarla */
+  GPIO_Ayarlar.Pin = BREAK_L_Pin | FRW_RW_L_Pin;
+  GPIO_Ayarlar.Mode = GPIO_MODE_INPUT;            // Giriş modu
+  GPIO_Ayarlar.Pull = GPIO_NOPULL;                 // Pull-up/pull-down yok
+  HAL_GPIO_Init(GPIOA, &GPIO_Ayarlar);
+
+  /* A_L_IN_Pin çıkış pini ayarla */
+  GPIO_Ayarlar.Pin = A_L_IN_Pin;
+  GPIO_Ayarlar.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_Ayarlar.Pull = GPIO_NOPULL;
+  GPIO_Ayarlar.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(A_L_IN_GPIO_Port, &GPIO_Ayarlar);
+
+  /* B_L_IN_Pin, C_L_IN_Pin, ROLAY_AÇ_KAPA_Pin ve SD_MSFT_Pin çıkış pinlerini ayarla */
+  GPIO_Ayarlar.Pin = B_L_IN_Pin | C_L_IN_Pin | ROLAY_AÇ_KAPA_Pin | SD_MSFT_Pin;
+  GPIO_Ayarlar.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_Ayarlar.Pull = GPIO_NOPULL;
+  GPIO_Ayarlar.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOB, &GPIO_Ayarlar);
+
+  /* HAL_C_L_Pin, HAL_B_L_Pin ve HAL_A_L_Pin pinlerini hem yükselen hem düşen kenar kesmesine ayarla */
+  GPIO_Ayarlar.Pin = HAL_C_L_Pin | HAL_B_L_Pin | HAL_A_L_Pin;
+  GPIO_Ayarlar.Mode = GPIO_MODE_IT_RISING_FALLING; // Kenar kesme modu (yükselen ve düşen)
+  GPIO_Ayarlar.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOB, &GPIO_Ayarlar);
+0
+  /* OV_C_DETECT_Pin pinini sadece yükselen kenar kesmesine ayarla */
+  GPIO_Ayarlar.Pin = OV_C_DETECT_Pin;
+  GPIO_Ayarlar.Mode = GPIO_MODE_IT_RISING;        // Yükselen kenar kesme modu
+  GPIO_Ayarlar.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(OV_C_DETECT_GPIO_Port, &GPIO_Ayarlar);
+
+  /* EXTI (Dış Kesme) önceliklerini ayarla ve etkinleştir */
+  HAL_NVIC_SetPriority(EXTI9_5_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
+
+  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
+}
